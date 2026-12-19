@@ -1,4 +1,3 @@
 Peticiones: 50
 Tiempo promedio: 199.34 ms
 Porcentaje de error: 0.00%
-
