@@ -1,63 +1,74 @@
-# CiberEnvíos - pruebas con Appium
+# CiberEnvíos — Examen final de Pruebas de Software
 
-Proyecto base para automatizar la app [CiberEnvíos](https://github.com/cibertec-courses/ciberenvios-app) con Serenity, Screenplay y Cucumber. Tiene la configuración, las dependencias y un escenario que solo abre la app.
+Proyecto base de CiberTEC ampliado con escenarios Cucumber, Serenity BDD Screenplay y Appium. El plan de rendimiento se encuentra en `rendimiento/`.
 
-## Antes de correrlo
+## Escenarios
 
-Se necesita JDK 21, Maven, Appium con el driver `uiautomator2` y un emulador encendido con Android 8 o superior. El APK ya está en `src/test/resources/apps`, no hay que instalarlo a mano.
+| Etiqueta | Alcance |
+| --- | --- |
+| `@inicio` | Apertura de la aplicación y título del login |
+| `@login` | Ingreso correcto y tres validaciones del login |
+| `@envios` | Registro a domicilio, constancia, rastreo, estado y mapa |
+| `@anulacion` | Anulación de un envío registrado y tres estados que impiden anular |
 
-Revisa el nombre de tu emulador:
+El código del envío nuevo se guarda en la memoria del actor y se reutiliza al rastrear. Las acciones están en `tasks` e `interactions`, las lecturas en `questions` y los localizadores en `ui`. Los pasos delegan en Screenplay.
 
-```bash
+## Ejecución móvil
+
+Se necesita JDK 21, Maven, Node.js compatible con Appium 3, Android SDK con platform-tools y build-tools, Appium 3 con UiAutomator2 y un dispositivo Android 8 o superior. El APK de prueba se incluye en `src/test/resources/apps/`.
+
+Instala Appium y el driver compatible si aún no están disponibles:
+
+```powershell
+npm install -g appium@3
+appium driver install --source=npm appium-uiautomator2-driver@6.9.3
 adb devices
 ```
 
-Si no es `emulator-5554`, cambia `deviceName` en `serenity.conf`.
+Si el identificador del dispositivo es diferente de `emulator-5554`, ajusta `deviceName` en `src/test/resources/serenity.conf`. Inicia el servidor en una terminal.
 
-## Ejecución
-
-En una terminal deja corriendo el servidor:
-
-```bash
-appium
+```powershell
+appium --address 127.0.0.1
 ```
 
-Y en otra, desde la carpeta del proyecto:
+En otra terminal, desde la raíz del proyecto, ejecuta las etiquetas por separado.
 
-```bash
-mvn clean verify
-```
-
-Debe abrirse la app y pasar el escenario `@inicio`. Para correr un solo tag:
-
-```bash
+```powershell
 mvn clean verify "-Dcucumber.filter.tags=@inicio"
+mvn clean verify "-Dcucumber.filter.tags=@login"
+mvn clean verify "-Dcucumber.filter.tags=@envios"
+mvn clean verify "-Dcucumber.filter.tags=@anulacion"
 ```
 
-El reporte queda en `target/site/serenity/index.html`.
+Para comprobar la repetibilidad, ejecuta cada etiqueta dos veces sin cambiar el código. También puedes ejecutar todo con `mvn clean verify`. Los reportes de Serenity se generan en `target/site/serenity/index.html`.
 
-## Estructura
+La configuración usa `noReset=false` y cierra el driver al terminar cada escenario para iniciar una sesión nueva con los datos de prueba de la app. El mapa puede requerir conexión a Internet.
 
-Todo está en `src/test/java`, en el paquete `pe.edu.cibertec.ciberenvios.screenplay`:
+## Rendimiento
 
-| Paquete | Contenido |
-|---|---|
-| `ui` | Localizadores de cada pantalla |
-| `tasks` | Lo que hace el actor |
-| `interactions` | `OcultarTeclado`, para cerrar el teclado después de escribir |
-| `questions` | Lo que el actor lee de la pantalla |
-| `stepdefinitions` | `Hooks` y los pasos de los features |
-| `runners` | `CucumberTestSuite` |
+En `rendimiento/` se incluyen el plan `quickpizza.jmx`, los resultados reales `resultados.jtl`, el resumen `resultados.txt` y `summary-report.png`. La imagen se generó con el componente Summary Report de JMeter a partir del JTL de esta ejecución.
 
-Los features van en `src/test/resources/features`.
+El plan usa 10 usuarios, ramp-up de 10 segundos y 5 repeticiones. Consulta únicamente `GET https://quickpizza.grafana.com/api/quotes` y verifica el código 200.
 
-Los ids de las pantallas, los usuarios y los mensajes están en el README de la app. Appium borra los datos de la app al empezar cada escenario, así que siempre se parte del login con los envíos de prueba.
+Para repetir la prueba con JMeter, usa un nombre de resultados nuevo.
 
-## Si algo falla
+```powershell
+jmeter -n -t rendimiento/quickpizza.jmx -l rendimiento/nueva-ejecucion.jtl
+```
 
-| Problema | Qué revisar |
-|---|---|
-| `Connection refused` en el puerto 4723 | El servidor de Appium no está corriendo |
-| `Could not find a connected Android device` | El emulador está apagado o no sale en `adb devices` |
-| `ANDROID_HOME` no encontrado | Falta la variable de entorno con la ruta del SDK |
-| `Undefined step` | El texto del paso no es igual al de la anotación |
+En la interfaz de JMeter, abre el plan, selecciona Summary Report y carga el archivo JTL para revisar las métricas.
+
+## Estado de verificación
+
+El proyecto compiló con JDK 21 y se ejecutó con Appium en el emulador Pixel 5, Android 15. Se ejecutaron las etiquetas por separado y luego la suite completa sin cambios de código.
+
+| Etiqueta | Escenarios aprobados por ejecución |
+| --- | --- |
+| `@inicio` | 1 |
+| `@login` | 4 |
+| `@envios` | 1 |
+| `@anulacion` | 4 |
+
+La segunda ejecución completa terminó con 10 escenarios aprobados y 0 fallos.
+
+La prueba JMeter produjo 50 peticiones, un promedio de 199.34 ms y 0.00 % de error.
