@@ -24,6 +24,7 @@ public class Hooks {
     public void cerrarEscenario(Scenario scenario) {
         LOG.info("Escenario {} terminó con estado {}", scenario.getName(), scenario.getStatus());
         OnStage.drawTheCurtain();
+        net.thucydides.core.webdriver.ThucydidesWebDriverSupport.closeAllDrivers();
     }
 
     @ParameterType("[A-Z][a-záéíóúñ]+")
